@@ -442,8 +442,32 @@ body.presentation-mode .editors-desk {
   }
 }
 
-/* Print stylesheet baseline */
+/* Print stylesheet — one-page black-and-white broadsheet edition */
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
 @media print {
+  :root {
+    --paper: #ffffff;
+    --paper-deep: #f4f4f4;
+    --ink: #000000;
+    --ink-soft: #333333;
+    --rule: #888888;
+    --rule-strong: #000000;
+    --signal: #000000;
+    --signal-text: #000000;
+    --cobalt: #333333;
+    --marker: #d4d4d4;
+    --marker-soft: #ededed;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   body::before,
   .editors-desk,
   .wire-ticker,
@@ -451,15 +475,46 @@ body.presentation-mode .editors-desk {
   .drawer-backdrop,
   .stop-press,
   .mode-toast,
+  .window-tabs,
+  .chart-hover-tooltip,
+  .footer-nav,
   .no-print {
     display: none !important;
   }
 
+  html,
   body,
   .page-shell {
     background: #ffffff !important;
     color: #000000 !important;
-    max-width: none;
-    padding: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .masthead {
+    padding: 2px 0 5px;
+    gap: 10px;
+  }
+
+  .masthead-title {
+    font-size: 40px;
+  }
+
+  .masthead-tagline {
+    font-size: 0.85rem;
+    margin-top: 2px;
+  }
+
+  .conditions-word {
+    font-size: 1.15rem;
+  }
+
+  .site-footer {
+    margin-top: 6px;
+    padding: 4px 0 0;
+    font-size: 9px;
   }
 }

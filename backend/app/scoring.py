@@ -104,7 +104,8 @@ class ModelScorer:
             return []
 
         t0 = time.perf_counter()
-        X = flows_to_matrix(df, preprocessor=self.preprocessor)
+        lcfs_clean = prepare_lcfs_frame(df)
+        X = np.asarray(self.preprocessor.transform(lcfs_clean), dtype=np.float32)
 
         with threadpool_limits(limits=1):
             # Vectorised scores across all 6 detectors.
@@ -148,12 +149,15 @@ class ModelScorer:
                     predicted[normal_override] = self.cat_classes[best_attack_idx]
                 categories[flagged_mask] = predicted
 
-        # Precompute z-deviations and raw feature arrays directly without per-row pandas indexing.
+        # Precompute z-deviations and rounded numeric feature arrays in vectorised C steps.
         n_num = len(self.numeric_order)
         z_matrix = X[:, :n_num] - self.scaled_median[None, :]
-        lcfs_clean = prepare_lcfs_frame(df)
         raw_num_matrix = lcfs_clean[self.numeric_order].to_numpy(dtype=np.float64)
-        lcfs_records = lcfs_clean[NUMERIC_FEATURES + ["proto", "service"]].to_dict(orient="records")
+        rounded_num_rows = np.round(
+            lcfs_clean[NUMERIC_FEATURES].to_numpy(dtype=np.float64), 4
+        ).tolist()
+        proto_list = lcfs_clean["proto"].tolist()
+        service_list = lcfs_clean["service"].tolist()
 
         n_rows = len(df)
         base_t = float(now_t if now_t is not None else time.time())
@@ -183,10 +187,11 @@ class ModelScorer:
                         }
                     )
 
-            feats_clean = {
-                k_name: (round(float(v), 4) if isinstance(v, (int, float, np.floating)) else str(v))
-                for k_name, v in lcfs_records[i].items()
-            }
+            feats_clean = dict(zip(NUMERIC_FEATURES, rounded_num_rows[i]))
+            proto_val = str(proto_list[i])
+            svc_val = str(service_list[i])
+            feats_clean["proto"] = proto_val
+            feats_clean["service"] = svc_val
 
             item: dict[str, Any] = {
                 "id": int(id_arr[i]) if id_arr is not None else i,
@@ -195,8 +200,8 @@ class ModelScorer:
                 "dst": str(dst_arr[i]) if dst_arr is not None else "10.20.0.200",
                 "sport": int(sport_arr[i]) if sport_arr is not None else 50000,
                 "dport": int(dport_arr[i]) if dport_arr is not None else 80,
-                "proto": feats_clean["proto"],
-                "service": feats_clean["service"],
+                "proto": proto_val,
+                "service": svc_val,
                 "features": feats_clean,
                 "scores": {mid: round(float(all_scores[mid][i]), 6) for mid in MODEL_ORDER},
                 "votes": {mid: int(votes_by_model[mid][i]) for mid in MODEL_ORDER},

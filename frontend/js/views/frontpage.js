@@ -283,9 +283,13 @@ export function mount(container) {
 
     tickerTrack.textContent = "";
     if (!slice.length) {
+      tickerTrack.classList.add("is-idle");
       tickerTrack.appendChild(el("span", "ticker-item", "awaiting traffic on the wire…"));
       return;
     }
+
+    const willScroll = !reduced && slice.length >= 6;
+    tickerTrack.classList.toggle("is-idle", !willScroll);
 
     const buildSeq = () => {
       const frag = document.createDocumentFragment();
@@ -304,7 +308,7 @@ export function mount(container) {
     };
 
     tickerTrack.appendChild(buildSeq());
-    if (!reduced && slice.length >= 6) {
+    if (willScroll) {
       tickerTrack.appendChild(el("span", "ticker-sep", "·"));
       tickerTrack.appendChild(buildSeq());
     }
