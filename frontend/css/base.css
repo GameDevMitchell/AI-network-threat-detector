@@ -357,6 +357,37 @@ body.presentation-mode .editors-desk {
   padding: 0 3px;
 }
 
+.desk-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.desk-group[hidden] {
+  display: none;
+}
+
+.desk-learn-btn.is-highlighted {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--marker-soft);
+  border: 1px solid var(--signal);
+  padding: 1px 6px;
+}
+
+.desk-learn-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.calibrate-status {
+  font-family: var(--font-data);
+  font-size: 0.7rem;
+  color: var(--ink);
+  padding-left: 2px;
+}
+
 .desk-error {
   width: 100%;
   font-family: var(--font-data);

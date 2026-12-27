@@ -413,6 +413,13 @@
   color: var(--paper);
 }
 
+.vote-sep {
+  font-family: var(--font-data);
+  font-size: 10px;
+  color: var(--ink-soft);
+  margin: 0 2px;
+}
+
 /* The Model Desk */
 .model-desk-table {
   width: 100%;
@@ -446,6 +453,21 @@
   background-color: var(--marker-soft);
 }
 
+.model-desk-row.is-advisory {
+  opacity: 0.62;
+}
+
+.model-desk-divider-cell {
+  font-family: var(--font-data);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 9px 0 4px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
 .model-desk-row td {
   padding: 4px 8px 4px 0;
   vertical-align: middle;
@@ -466,6 +488,12 @@
   border: 1px solid var(--rule);
   padding: 1px 5px;
   white-space: nowrap;
+}
+
+.family-tag.is-baseline {
+  color: var(--ink);
+  border-color: var(--ink);
+  font-weight: 700;
 }
 
 .sparkline-svg {

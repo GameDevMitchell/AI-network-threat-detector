@@ -38,6 +38,21 @@ ANNOTATION_TEMPLATES: dict[str, tuple[str, ...]] = {
         "High-confidence signature match ({agree}/6) from {src}.",
         "Sharp anomaly spike on {dst} ({flow_count} {flow_word}).",
     ),
+    "Possible scan": (
+        "Burst of {flow_count} {flow_word} to {ports} {port_word} — reads like a scan.",
+        "{flow_count} {probe_word} from {src} sweeping {ports} {port_word}.",
+        "Rapid port enumeration across {ports} {target_word} in {secs} s.",
+    ),
+    "Possible flood": (
+        "Sustained flood: {flow_count} {flow_word} aimed at {dst}.",
+        "Heavy pressure on {dst} ({flow_count} {flow_word} in {secs} s).",
+        "Repeated high-rate connections from {src} against {dst}.",
+    ),
+    "Unusual traffic": (
+        "{flow_count} abnormal {flow_word} from {src}; both local baselines agree.",
+        "Marked deviation from local baseline on {dst} ({flow_count} {flow_word}).",
+        "Unusual traffic from {src} held for review ({agree}/6 lab models also concur).",
+    ),
 }
 
 DEFAULT_ANNOTATIONS: tuple[str, ...] = (
@@ -81,8 +96,27 @@ def headline(
     flagged_last_60s: int,
     recent_incidents: list[dict[str, Any]],
     now_t: float,
+    mode: str = "archive",
+    live_phase: str = "uncalibrated",
+    calibration_collected: int = 0,
+    calibration_min_flows: int = 300,
 ) -> dict[str, str]:
     """Generate the Front Page lead headline and deck from the last 60 seconds."""
+    if mode == "live" and live_phase != "calibrated":
+        if live_phase == "calibrating":
+            deck = (
+                f"Learning this network… {calibration_collected:,} / "
+                f"{calibration_min_flows:,} flows observed."
+            )
+        else:
+            deck = (
+                "Select an interface and choose Learn this network in the Editor's Desk."
+            )
+        return {
+            "headline": "Not yet briefed — learn this network first",
+            "deck": deck,
+        }
+
     if flagged_last_60s == 0 or not recent_incidents:
         idx = int(now_t // 15) % len(QUIET_HEADLINES)
         return {
@@ -108,7 +142,7 @@ def headline(
     agree = int(lead.get("peak_vote_count", 0))
     secs = max(1, int(round(float(lead.get("end", 0.0)) - float(lead.get("start", 0.0)))))
 
-    if cat == "Reconnaissance" or ports >= 20:
+    if cat in ("Reconnaissance", "Possible scan") or ports >= 20:
         return {
             "headline": f"Scan under way from {src}",
             "deck": (
@@ -117,12 +151,15 @@ def headline(
             ),
         }
 
-    if cat == "DoS" or (count >= 30 and ports <= 3):
+    if cat in ("DoS", "Possible flood") or (count >= 30 and ports <= 3):
         same_dst = [
             inc
             for inc in recent_incidents
             if str(inc.get("dst_primary", "")) == dst
-            and (str(inc.get("category", "")) == "DoS" or int(inc.get("flow_count", 0)) >= 20)
+            and (
+                str(inc.get("category", "")) in ("DoS", "Possible flood")
+                or int(inc.get("flow_count", 0)) >= 20
+            )
         ]
         if not same_dst:
             same_dst = [lead]
@@ -145,7 +182,17 @@ def headline(
             ),
         }
 
+    if mode == "live":
+        return {
+            "headline": f"Unusual traffic from {src}",
+            "deck": (
+                f"{count:,} {_plural(count, 'flow')} flagged by local baselines "
+                f"({agree} of 6 lab models agree)."
+            ),
+        }
+
     return {
         "headline": f"Unusual traffic from {src}",
         "deck": f"{count:,} {_plural(count, 'flow')} flagged, {agree} of 6 models agree.",
     }
+

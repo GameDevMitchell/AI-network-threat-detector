@@ -8,10 +8,13 @@ export function renderSparkline(svgEl, scores, threshold) {
   const h = 22;
   const padY = 3;
 
+  const hasThresh = typeof threshold === "number" && Number.isFinite(threshold);
   const svg = d3.select(svgEl).attr("viewBox", `0 0 ${w} ${h}`);
   const pts = scores && scores.length ? scores : [0, 0];
-  const minVal = Math.min(threshold, d3.min(pts) ?? 0);
-  const maxVal = Math.max(threshold * 1.1, d3.max(pts) ?? 1, minVal + 1e-4);
+  const minVal = hasThresh ? Math.min(threshold, d3.min(pts) ?? 0) : (d3.min(pts) ?? 0);
+  const maxVal = hasThresh
+    ? Math.max(threshold * 1.1, d3.max(pts) ?? 1, minVal + 1e-4)
+    : Math.max(d3.max(pts) ?? 1, minVal + 1e-4);
 
   const x = d3
     .scaleLinear()
@@ -23,10 +26,10 @@ export function renderSparkline(svgEl, scores, threshold) {
     .domain([minVal, maxVal])
     .range([h - padY, padY]);
 
-  const threshY = y(threshold);
+  const threshData = hasThresh ? [y(threshold)] : [];
   svg
     .selectAll("line.spark-thresh")
-    .data([threshY])
+    .data(threshData)
     .join("line")
     .attr("class", "spark-thresh")
     .attr("x1", 2)
@@ -61,5 +64,5 @@ export function renderSparkline(svgEl, scores, threshold) {
     .attr("cx", (d) => x(d.idx))
     .attr("cy", (d) => y(d.val))
     .attr("r", 2.2)
-    .attr("fill", lastVal >= threshold ? "#D8402A" : "#1A1814");
+    .attr("fill", hasThresh && lastVal >= threshold ? "#D8402A" : "#1A1814");
 }

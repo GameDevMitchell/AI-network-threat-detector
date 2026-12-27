@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from backend.app.live.capture import list_interfaces
 from backend.app.replay import ReplayEngine
 from backend.app.scenarios import ScenarioLibrary
 from backend.app.scoring import ModelScorer
@@ -27,6 +28,19 @@ class ControlRequest(BaseModel):
 
     action: str
     value: Any = None
+
+
+class InterfaceRequest(BaseModel):
+    """Schema for POST /api/live/interface requests."""
+
+    iface: str
+
+
+class CalibrateRequest(BaseModel):
+    """Schema for POST /api/live/calibrate requests."""
+
+    seconds: int = 90
+    min_flows: int = 300
 
 
 def _read_requirements_versions() -> list[dict[str, str]]:
@@ -118,6 +132,34 @@ def get_scenarios() -> list[dict[str, Any]]:
     """List available Archive replay scenarios."""
     library: ScenarioLibrary = app.state.library
     return library.list_scenarios()
+
+
+@app.get("/api/interfaces")
+def get_interfaces() -> dict[str, Any]:
+    """List usable network interfaces and the currently selected Live interface."""
+    engine: ReplayEngine = app.state.engine
+    return {"interfaces": list_interfaces(), "current": engine.live_iface}
+
+
+@app.post("/api/live/interface")
+async def post_live_interface(req: InterfaceRequest) -> dict[str, Any]:
+    """Select the network interface for Live wire capture."""
+    engine: ReplayEngine = app.state.engine
+    try:
+        return await engine.apply_control("set_interface", req.iface)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/live/calibrate")
+async def post_live_calibrate(req: CalibrateRequest | None = None) -> dict[str, Any]:
+    """Start local baseline learning window for Live wire mode."""
+    engine: ReplayEngine = app.state.engine
+    payload = req.model_dump() if req is not None else {"seconds": 90, "min_flows": 300}
+    try:
+        return await engine.apply_control("calibrate", payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/control")

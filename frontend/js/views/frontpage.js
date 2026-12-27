@@ -18,6 +18,13 @@ const MODEL_INITIALS = {
 
 const MODEL_ORDER = ["lr", "rf", "hgb", "mlp", "iforest", "ae"];
 
+const BASELINE_INITIALS = {
+  local_if: "B-IF",
+  local_ae: "B-AE",
+};
+
+const BASELINE_ORDER = ["local_if", "local_ae"];
+
 function prefersReducedMotion() {
   return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -40,7 +47,9 @@ function severityLabel(sev) {
   return "NOTICE";
 }
 
-function familyTag(model) {
+function familyTag(model, isAdvisory = false) {
+  if (model.role === "baseline") return "LOCAL BASELINE";
+  if (isAdvisory) return "LAB";
   if (!model.supervised) return "UNSUPERVISED";
   return model.family === "deep" ? "DEEP" : "CLASSICAL";
 }
@@ -168,6 +177,7 @@ export function mount(container) {
   const knownIncidentIds = new Set();
   const cardById = new Map();
   const modelRowCache = new Map();
+  let lastModelSig = "";
   let lastTickerSignature = "";
 
   function animateNumerals(targets) {
@@ -300,38 +310,79 @@ export function mount(container) {
     }
   }
 
-  function ensureModelRows(models) {
-    if (modelRowCache.size === models.length && models.length > 0) return;
+  function appendModelRow(model, isAdvisory = false) {
+    const tr = document.createElement("tr");
+    tr.className = isAdvisory ? "model-desk-row is-advisory" : "model-desk-row";
+
+    const tdName = el("td", "model-name-cell", model.name);
+    const tdFamily = document.createElement("td");
+    const tagCls = model.role === "baseline" ? "family-tag is-baseline" : "family-tag";
+    tdFamily.appendChild(el("span", tagCls, familyTag(model, isAdvisory)));
+
+    const tdSpark = document.createElement("td");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "sparkline-svg");
+    tdSpark.appendChild(svg);
+
+    const tdVotes = el("td", "num model-votes-num", "0");
+
+    tr.append(tdName, tdFamily, tdSpark, tdVotes);
+    deskTbody.appendChild(tr);
+    modelRowCache.set(model.id, { tr, svg, tdVotes, model });
+  }
+
+  function ensureModelRows(st) {
+    const isLive = st.settings.mode === "live";
+    const baselines = Array.isArray(st.baselineModels) ? st.baselineModels : [];
+    const labs = Array.isArray(st.models) ? st.models : [];
+    const sig = `${isLive ? "live" : "archive"}:${baselines.length}:${labs.length}`;
+
+    if (sig === lastModelSig && modelRowCache.size > 0) {
+      for (const m of [...baselines, ...labs]) {
+        const ref = modelRowCache.get(m.id);
+        if (ref) ref.model = m;
+      }
+      return;
+    }
+    lastModelSig = sig;
     deskTbody.textContent = "";
     modelRowCache.clear();
-    for (const model of models) {
-      const tr = document.createElement("tr");
-      tr.className = "model-desk-row";
 
-      const tdName = el("td", "model-name-cell", model.name);
-      const tdFamily = document.createElement("td");
-      tdFamily.appendChild(el("span", "family-tag", familyTag(model)));
-
-      const tdSpark = document.createElement("td");
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("class", "sparkline-svg");
-      tdSpark.appendChild(svg);
-
-      const tdVotes = el("td", "num model-votes-num", "0");
-
-      tr.append(tdName, tdFamily, tdSpark, tdVotes);
-      deskTbody.appendChild(tr);
-      modelRowCache.set(model.id, { tr, svg, tdVotes, model });
+    if (isLive && baselines.length > 0) {
+      for (const model of baselines) {
+        appendModelRow(model, false);
+      }
+      if (labs.length > 0) {
+        const divTr = document.createElement("tr");
+        divTr.className = "model-desk-divider-row";
+        const divTd = el("td", "model-desk-divider-cell", "ADVISORY LAB MODELS (UNSW-NB15)");
+        divTd.colSpan = 4;
+        divTr.appendChild(divTd);
+        deskTbody.appendChild(divTr);
+      }
+      for (const model of labs) {
+        appendModelRow(model, true);
+      }
+    } else {
+      for (const model of labs) {
+        appendModelRow(model, false);
+      }
     }
   }
 
   function updateModelDesk(st) {
-    ensureModelRows(st.models);
+    ensureModelRows(st);
     const nowMs = Date.now();
+    const isLive = st.settings.mode === "live";
+    const livePhase = (st.settings.live && st.settings.live.phase) || "uncalibrated";
     let anyFlashing = false;
     for (const [mid, refs] of modelRowCache.entries()) {
       const hist = st.modelScoreHistory[mid] || [];
-      renderSparkline(refs.svg, hist, refs.model.threshold);
+      const thresh =
+        isLive && refs.model.role === "baseline" && livePhase !== "calibrated"
+          ? null
+          : refs.model.threshold;
+      renderSparkline(refs.svg, hist, thresh);
       const count = st.perModelVotes[mid] || 0;
       refs.tdVotes.textContent = Number(count).toLocaleString("en-GB");
       const flashUntil = st.flashingModels[mid] || 0;
@@ -351,7 +402,7 @@ export function mount(container) {
     }
   }
 
-  function populateDispatchCard(card, inc, selectedId, isNew) {
+  function populateDispatchCard(card, inc, selectedId, isNew, isLive) {
     card.className = "dispatch-card";
     if (inc.id === selectedId) card.classList.add("is-selected");
     if (isNew) card.classList.add("is-entering");
@@ -369,13 +420,19 @@ export function mount(container) {
       title.appendChild(el("span", "dispatch-developing", "developing…"));
     }
 
-    const sub = el(
-      "p",
-      "dispatch-sub",
-      `${inc.flow_count} ${inc.flow_count === 1 ? "flow" : "flows"} · ${inc.peak_vote_count} of 6 models agree`
-    );
+    const subText = isLive
+      ? `${inc.flow_count} ${inc.flow_count === 1 ? "flow" : "flows"} · 2/2 baselines · ${inc.peak_vote_count}/6 lab agree`
+      : `${inc.flow_count} ${inc.flow_count === 1 ? "flow" : "flows"} · ${inc.peak_vote_count} of 6 models agree`;
+    const sub = el("p", "dispatch-sub", subText);
 
     const strip = el("div", "vote-strip");
+    if (isLive) {
+      for (const bid of BASELINE_ORDER) {
+        const voted = Boolean(inc.votes && inc.votes[bid]);
+        strip.appendChild(el("span", voted ? "vote-box is-voted" : "vote-box", BASELINE_INITIALS[bid]));
+      }
+      strip.appendChild(el("span", "vote-sep", "|"));
+    }
     for (const mid of MODEL_ORDER) {
       const voted = Boolean(inc.votes && inc.votes[mid]);
       const box = el("span", voted ? "vote-box is-voted" : "vote-box", MODEL_INITIALS[mid]);
@@ -385,7 +442,7 @@ export function mount(container) {
     card.append(rowTop, title, sub, strip);
   }
 
-  function updateDispatches(incidents, selectedId) {
+  function updateDispatches(incidents, selectedId, isLive) {
     const capped = incidents.slice(0, 60);
     dispCountEl.textContent = `${incidents.length} filed`;
     if (!capped.length) {
@@ -427,7 +484,7 @@ export function mount(container) {
         cardById.set(inc.id, card);
         knownIncidentIds.add(inc.id);
       }
-      populateDispatchCard(card, inc, selectedId, isNew);
+      populateDispatchCard(card, inc, selectedId, isNew, isLive);
 
       const expectedAtIdx = dispListEl.children[index];
       if (expectedAtIdx !== card) {
@@ -486,7 +543,7 @@ export function mount(container) {
 
     wireChart.update(st.series, st.incidents, st.chartWindowSec);
     renderTicker(st.tickerFlows);
-    updateDispatches(st.incidents, st.selectedIncidentId);
+    updateDispatches(st.incidents, st.selectedIncidentId, st.settings.mode === "live");
     updateModelDesk(st);
     updateTalkersAndCategories(st);
   }

@@ -15,12 +15,20 @@ from backend.app.headlines import annotation, headline
 from backend.app.scoring import MODEL_ORDER
 
 
+BASELINE_MODEL_IDS: tuple[str, ...] = ("local_if", "local_ae")
+ALL_MODEL_IDS: tuple[str, ...] = tuple(MODEL_ORDER) + BASELINE_MODEL_IDS
+
+
 class WireState:
     """Thread-safe / single-loop in-memory store for flows, counters, and incidents."""
 
     def __init__(self, k: int = 3) -> None:
         self.k: int = int(k)
         self.edition: int = 1
+        self.mode: str = "archive"
+        self.live_phase: str = "uncalibrated"
+        self.calibration_collected: int = 0
+        self.calibration_min_flows: int = 300
         self.reset(edition=1)
 
     def reset(self, edition: int | None = None) -> None:
@@ -31,7 +39,7 @@ class WireState:
         self.second_buckets: dict[int, dict[str, int]] = {}
         self.second_keys: deque[int] = deque(maxlen=900)
         self.totals: dict[str, int] = {"flows": 0, "flagged": 0, "incidents": 0}
-        self.per_model_votes: dict[str, int] = {mid: 0 for mid in MODEL_ORDER}
+        self.per_model_votes: dict[str, int] = {mid: 0 for mid in ALL_MODEL_IDS}
         self.category_counts: Counter[str] = Counter()
         self.flagged_src_counts: Counter[str] = Counter()
 
@@ -51,7 +59,20 @@ class WireState:
         if flagged:
             self.second_buckets[sec]["flagged"] += 1
 
-    def _severity_for(self, peak_vote_count: int, flow_count: int) -> str:
+    def _severity_for(
+        self,
+        peak_vote_count: int,
+        flow_count: int,
+        *,
+        is_live: bool = False,
+        adv_agree_span: float = 0.0,
+    ) -> str:
+        if is_live:
+            if flow_count >= 50 or (peak_vote_count >= self.k and adv_agree_span >= 20.0):
+                return "frontpage"
+            if peak_vote_count >= self.k:
+                return "warning"
+            return "notice"
         if peak_vote_count >= 6 or flow_count >= 50:
             return "frontpage"
         if peak_vote_count >= self.k + 1:
@@ -74,20 +95,41 @@ class WireState:
                 }
             )
 
-        majority_cat = (
-            inc["_cat_counts"].most_common(1)[0][0]
-            if inc["_cat_counts"]
-            else "Generic"
-        )
+        is_live = bool(inc.get("_live", False))
+        if is_live:
+            if "Possible scan" in inc["_cat_counts"] or len(inc["_dst_ports"]) >= 20:
+                majority_cat = "Possible scan"
+            elif "Possible flood" in inc["_cat_counts"]:
+                majority_cat = "Possible flood"
+            else:
+                majority_cat = (
+                    inc["_cat_counts"].most_common(1)[0][0]
+                    if inc["_cat_counts"]
+                    else "Unusual traffic"
+                )
+        else:
+            majority_cat = (
+                inc["_cat_counts"].most_common(1)[0][0]
+                if inc["_cat_counts"]
+                else "Generic"
+            )
         dst_primary = (
             inc["_dst_counts"].most_common(1)[0][0]
             if inc["_dst_counts"]
             else ""
         )
-        severity = self._severity_for(inc["peak_vote_count"], inc["flow_count"])
+        adv_span = 0.0
+        if inc.get("_adv_agree_start") is not None and inc.get("_adv_agree_end") is not None:
+            adv_span = float(inc["_adv_agree_end"]) - float(inc["_adv_agree_start"])
+        severity = self._severity_for(
+            inc["peak_vote_count"],
+            inc["flow_count"],
+            is_live=is_live,
+            adv_agree_span=adv_span,
+        )
 
         truth_summary = None
-        if inc["_truth_total"] > 0:
+        if not is_live and inc["_truth_total"] > 0:
             actual_cat = (
                 inc["_truth_cats"].most_common(1)[0][0]
                 if inc["_truth_cats"]
@@ -112,7 +154,7 @@ class WireState:
             "severity": severity,
             "sample_flows": list(inc["sample_flows"]),
             "why": top_features,
-            "votes": {mid: 1 if inc["_model_votes"][mid] > 0 else 0 for mid in MODEL_ORDER},
+            "votes": {mid: 1 if inc["_model_votes"].get(mid, 0) > 0 else 0 for mid in ALL_MODEL_IDS},
             "model_vote_counts": dict(inc["_model_votes"]),
             "latest_scores": dict(inc["_latest_scores"]),
             "active": (now_t - inc["end"]) <= 10.0,
@@ -171,11 +213,14 @@ class WireState:
                     "_why_values": {},
                     "_why_zs": {},
                     "_why_medians": {},
-                    "_model_votes": {mid: 0 for mid in MODEL_ORDER},
-                    "_latest_scores": {mid: 0.0 for mid in MODEL_ORDER},
+                    "_model_votes": {mid: 0 for mid in ALL_MODEL_IDS},
+                    "_latest_scores": {mid: 0.0 for mid in ALL_MODEL_IDS},
                     "_truth_correct": 0,
                     "_truth_total": 0,
                     "_truth_cats": Counter(),
+                    "_live": self.mode == "live",
+                    "_adv_agree_start": None,
+                    "_adv_agree_end": None,
                 }
                 self._next_incident_id += 1
                 self.totals["incidents"] += 1
@@ -188,6 +233,18 @@ class WireState:
 
             inc["flow_count"] += 1
             inc["peak_vote_count"] = max(inc["peak_vote_count"], int(flow["vote_count"]))
+            if self.mode == "live" or inc.get("_live", False):
+                inc["_live"] = True
+                adv_cnt = int(flow.get("advisory_vote_count", flow.get("vote_count", 0)))
+                if adv_cnt >= self.k:
+                    if inc["_adv_agree_start"] is None:
+                        inc["_adv_agree_start"] = t_val
+                    else:
+                        inc["_adv_agree_start"] = min(inc["_adv_agree_start"], t_val)
+                    if inc["_adv_agree_end"] is None:
+                        inc["_adv_agree_end"] = t_val
+                    else:
+                        inc["_adv_agree_end"] = max(inc["_adv_agree_end"], t_val)
             inc["_dst_counts"][str(flow["dst"])] += 1
             inc["_dst_ports"].add(int(flow["dport"]))
             inc["_cat_counts"][str(flow["category"])] += 1
@@ -195,10 +252,11 @@ class WireState:
             if len(inc["sample_flows"]) < 5:
                 inc["sample_flows"].append(flow)
 
-            for mid in MODEL_ORDER:
+            for mid in ALL_MODEL_IDS:
                 if flow["votes"].get(mid, 0):
                     inc["_model_votes"][mid] += 1
-                inc["_latest_scores"][mid] = float(flow["scores"].get(mid, 0.0))
+                if mid in flow.get("scores", {}):
+                    inc["_latest_scores"][mid] = float(flow["scores"][mid])
 
             for w in flow.get("why", []):
                 feat = str(w["feature"])
@@ -274,6 +332,10 @@ class WireState:
             flagged_last_60s=flagged_60,
             recent_incidents=recent_inc,
             now_t=ref_t,
+            mode=self.mode,
+            live_phase=self.live_phase,
+            calibration_collected=self.calibration_collected,
+            calibration_min_flows=self.calibration_min_flows,
         )
         return {
             "type": "tick",

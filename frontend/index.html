@@ -55,23 +55,34 @@
             <span class="desk-sep">·</span>
             <button id="mode-live-btn" class="text-btn" type="button">Live wire</button>
 
-            <span class="desk-sep">·</span>
-            <label for="scenario-select">Edition:</label>
-            <select id="scenario-select" class="desk-select">
-              <option value="quiet">Quiet Tuesday</option>
-              <option value="scanner">Scanner at the Gate</option>
-              <option value="flood">Flood on the Front Desk</option>
-              <option value="everything">Everything at Once</option>
-            </select>
+            <span id="archive-controls" class="desk-group">
+              <span class="desk-sep">·</span>
+              <label for="scenario-select">Edition:</label>
+              <select id="scenario-select" class="desk-select">
+                <option value="quiet">Quiet Tuesday</option>
+                <option value="scanner">Scanner at the Gate</option>
+                <option value="flood">Flood on the Front Desk</option>
+                <option value="everything">Everything at Once</option>
+              </select>
+
+              <span class="desk-sep">·</span>
+              <span>Speed:</span>
+              <button class="text-btn speed-btn is-active" data-speed="1" type="button">1×</button>
+              <button class="text-btn speed-btn" data-speed="4" type="button">4×</button>
+              <button class="text-btn speed-btn" data-speed="16" type="button">16×</button>
+            </span>
+
+            <span id="live-controls" class="desk-group" hidden>
+              <span class="desk-sep">·</span>
+              <label for="iface-select">Interface:</label>
+              <select id="iface-select" class="desk-select"></select>
+              <span class="desk-sep">·</span>
+              <button id="learn-btn" class="text-btn desk-learn-btn" type="button">Learn this network (90 s)</button>
+              <span id="calibrate-status" class="calibrate-status" hidden></span>
+            </span>
 
             <span class="desk-sep">·</span>
             <button id="play-pause-btn" class="text-btn" type="button">Pause</button>
-
-            <span class="desk-sep">·</span>
-            <span>Speed:</span>
-            <button class="text-btn speed-btn is-active" data-speed="1" type="button">1×</button>
-            <button class="text-btn speed-btn" data-speed="4" type="button">4×</button>
-            <button class="text-btn speed-btn" data-speed="16" type="button">16×</button>
 
             <span class="desk-sep">·</span>
             <span class="k-stepper">
@@ -79,7 +90,7 @@
               <button id="k-minus-btn" class="text-btn" type="button" aria-label="Decrease k">−</button>
               <span id="k-value" class="k-value">3</span>
               <button id="k-plus-btn" class="text-btn" type="button" aria-label="Increase k">+</button>
-              <span>of 6 models agree</span>
+              <span id="k-suffix">of 6 models agree</span>
             </span>
 
             <span class="desk-sep">·</span>

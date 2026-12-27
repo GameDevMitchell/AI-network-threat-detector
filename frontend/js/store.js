@@ -15,8 +15,21 @@ const state = {
     k: 3,
     edition: 1,
     errors: [],
+    live: {
+      phase: "uncalibrated",
+      collected_flows: 0,
+      min_flows: 300,
+      target_seconds: 90,
+      elapsed_seconds: 0,
+      iface: "",
+      capturing: false,
+      thresholds: { local_if: 0, local_ae: 0 },
+      baseline_models: [],
+    },
   },
   models: [],
+  baselineModels: [],
+  interfaces: [],
   thresholds: {},
   modelScoreHistory: {},
   flashingModels: {},
@@ -74,9 +87,28 @@ export function setResults(results) {
   notify("results");
 }
 
+export function setInterfaces(interfaces) {
+  state.interfaces = Array.isArray(interfaces) ? interfaces : [];
+  notify("interfaces");
+}
+
 export function applyHello(msg) {
-  if (msg.settings) state.settings = { ...state.settings, ...msg.settings };
+  if (msg.settings) {
+    state.settings = {
+      ...state.settings,
+      ...msg.settings,
+      live: { ...state.settings.live, ...(msg.settings.live || {}) },
+    };
+  }
+  if (msg.live) {
+    state.settings.live = { ...state.settings.live, ...msg.live };
+  }
   if (Array.isArray(msg.models)) state.models = msg.models;
+  if (Array.isArray(msg.baseline_models)) {
+    state.baselineModels = msg.baseline_models;
+  } else if (msg.live && Array.isArray(msg.live.baseline_models)) {
+    state.baselineModels = msg.live.baseline_models;
+  }
   if (msg.thresholds) state.thresholds = msg.thresholds;
   if (msg.totals) state.totals = { ...msg.totals };
   if (msg.per_model_votes) state.perModelVotes = { ...msg.per_model_votes };
@@ -95,11 +127,13 @@ export function applyHello(msg) {
     state.series = msg.series_60s;
   }
 
+  state.modelScoreHistory = {};
+  for (const m of [...state.models, ...state.baselineModels]) {
+    state.modelScoreHistory[m.id] = [];
+  }
+
   if (Array.isArray(msg.recent_flows)) {
     state.tickerFlows = msg.recent_flows.slice(-40);
-    for (const m of state.models) {
-      state.modelScoreHistory[m.id] = [];
-    }
     for (const f of msg.recent_flows.slice(-40)) {
       if (f.scores) {
         for (const [mid, val] of Object.entries(f.scores)) {
@@ -108,6 +142,8 @@ export function applyHello(msg) {
         }
       }
     }
+  } else {
+    state.tickerFlows = [];
   }
 
   if (Array.isArray(msg.incidents)) {
@@ -117,15 +153,35 @@ export function applyHello(msg) {
 }
 
 export function applyStatus(msg) {
+  const prevMode = state.settings.mode;
+  const nextMode = msg.mode ?? state.settings.mode;
+  const nextLive = msg.live
+    ? { ...state.settings.live, ...msg.live }
+    : state.settings.live;
+
+  if (msg.live && Array.isArray(msg.live.baseline_models)) {
+    state.baselineModels = msg.live.baseline_models;
+  }
+
   state.settings = {
-    mode: msg.mode ?? state.settings.mode,
+    mode: nextMode,
     running: typeof msg.running === "boolean" ? msg.running : state.settings.running,
     scenario: msg.scenario ?? state.settings.scenario,
     speed: msg.speed ?? state.settings.speed,
     k: msg.k ?? state.settings.k,
     edition: msg.edition ?? state.settings.edition,
     errors: Array.isArray(msg.errors) ? msg.errors : [],
+    live: nextLive,
   };
+
+  if (nextMode !== prevMode) {
+    state.tickerFlows = [];
+    state.incidents = [];
+    state.series = [];
+    state.modelScoreHistory = {};
+    state.flashingModels = {};
+    state.selectedIncidentId = null;
+  }
   notify("status");
 }
 
@@ -162,6 +218,17 @@ export function applyTick(msg) {
   const flowsPerS = Number(msg.flows_per_s || 0);
   const flaggedPerS = Number(msg.flagged_per_s || 0);
 
+  if (msg.totals && Number(msg.totals.flows || 0) === 0 && Number(state.totals.flows || 0) > 0) {
+    state.series = [];
+    state.tickerFlows = [];
+    state.modelScoreHistory = {};
+    state.flashingModels = {};
+  }
+  if (msg.totals && Number(msg.totals.incidents || 0) === 0 && state.incidents.length > 0) {
+    state.incidents = [];
+    state.selectedIncidentId = null;
+  }
+
   if (state.series.length > 0) {
     const last = state.series[state.series.length - 1];
     if (last.t === sec) {
@@ -190,6 +257,12 @@ export function applyTick(msg) {
   if (typeof msg.flagged_pct_60s === "number") state.flaggedPct60s = msg.flagged_pct_60s;
   if (typeof msg.mean_latency_ms === "number") state.meanLatencyMs = msg.mean_latency_ms;
   if (typeof msg.edition === "number") state.settings.edition = msg.edition;
+  if (msg.live) {
+    state.settings.live = { ...state.settings.live, ...msg.live };
+    if (Array.isArray(msg.live.baseline_models)) {
+      state.baselineModels = msg.live.baseline_models;
+    }
+  }
   if (msg.headline) state.headline = msg.headline;
   if (msg.deck) state.deck = msg.deck;
 
