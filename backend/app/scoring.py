@@ -18,6 +18,7 @@ import joblib
 import numpy as np
 import pandas as pd
 import torch
+from threadpoolctl import threadpool_limits
 
 from ml.features import (
     ARTEFACTS_DIR,
@@ -85,6 +86,10 @@ class ModelScorer:
         self.cat_classes = np.asarray(self.rf_category.classes_, dtype=str)
         self.attack_class_indices = np.where(self.cat_classes != "Normal")[0]
 
+        # Avoid OpenMP/BLAS spinlock contention across PyTorch and sklearn on small batches.
+        if torch.get_num_threads() != 1:
+            torch.set_num_threads(1)
+
         self.recent_latency_ms: deque[float] = deque(maxlen=50)
         self.last_batch_ms: float = 0.0
 
@@ -101,46 +106,47 @@ class ModelScorer:
         t0 = time.perf_counter()
         X = flows_to_matrix(df, preprocessor=self.preprocessor)
 
-        # Vectorised scores across all 6 detectors.
-        scores_lr = self.lr.predict_proba(X)[:, 1]
-        scores_rf = self.rf.predict_proba(X)[:, 1]
-        scores_hgb = self.hgb.predict_proba(X)[:, 1]
-        scores_if = -self.iforest.score_samples(X)
+        with threadpool_limits(limits=1):
+            # Vectorised scores across all 6 detectors.
+            scores_lr = self.lr.predict_proba(X)[:, 1]
+            scores_rf = self.rf.predict_proba(X)[:, 1]
+            scores_hgb = self.hgb.predict_proba(X)[:, 1]
+            scores_if = -self.iforest.score_samples(X)
 
-        with torch.no_grad():
-            x_t = torch.from_numpy(X)
-            scores_mlp = torch.sigmoid(self.mlp(x_t)).cpu().numpy()
-            recon = self.ae(x_t)
-            scores_ae = torch.mean((recon - x_t) ** 2, dim=1).cpu().numpy()
+            with torch.no_grad():
+                x_t = torch.from_numpy(X)
+                scores_mlp = torch.sigmoid(self.mlp(x_t)).cpu().numpy()
+                recon = self.ae(x_t)
+                scores_ae = torch.mean((recon - x_t) ** 2, dim=1).cpu().numpy()
 
-        all_scores = {
-            "lr": scores_lr,
-            "rf": scores_rf,
-            "hgb": scores_hgb,
-            "mlp": scores_mlp,
-            "iforest": scores_if,
-            "ae": scores_ae,
-        }
+            all_scores = {
+                "lr": scores_lr,
+                "rf": scores_rf,
+                "hgb": scores_hgb,
+                "mlp": scores_mlp,
+                "iforest": scores_if,
+                "ae": scores_ae,
+            }
 
-        votes_by_model = {
-            mid: (arr >= self.thresholds[mid]).astype(int)
-            for mid, arr in all_scores.items()
-        }
-        vote_counts = sum(votes_by_model.values())
-        flagged_mask = vote_counts >= int(k)
+            votes_by_model = {
+                mid: (arr >= self.thresholds[mid]).astype(int)
+                for mid, arr in all_scores.items()
+            }
+            vote_counts = sum(votes_by_model.values())
+            flagged_mask = vote_counts >= int(k)
 
-        # Only run multi-class rf_category on flagged rows to keep normal ticks fast.
-        categories = np.full(len(df), "Normal", dtype=object)
-        if np.any(flagged_mask):
-            probs = self.rf_category.predict_proba(X[flagged_mask])
-            top_idx = np.argmax(probs, axis=1)
-            predicted = self.cat_classes[top_idx]
-            normal_override = predicted == "Normal"
-            if np.any(normal_override) and len(self.attack_class_indices) > 0:
-                sub_probs = probs[normal_override][:, self.attack_class_indices]
-                best_attack_idx = self.attack_class_indices[np.argmax(sub_probs, axis=1)]
-                predicted[normal_override] = self.cat_classes[best_attack_idx]
-            categories[flagged_mask] = predicted
+            # Only run multi-class rf_category on flagged rows to keep normal ticks fast.
+            categories = np.full(len(df), "Normal", dtype=object)
+            if np.any(flagged_mask):
+                probs = self.rf_category.predict_proba(X[flagged_mask])
+                top_idx = np.argmax(probs, axis=1)
+                predicted = self.cat_classes[top_idx]
+                normal_override = predicted == "Normal"
+                if np.any(normal_override) and len(self.attack_class_indices) > 0:
+                    sub_probs = probs[normal_override][:, self.attack_class_indices]
+                    best_attack_idx = self.attack_class_indices[np.argmax(sub_probs, axis=1)]
+                    predicted[normal_override] = self.cat_classes[best_attack_idx]
+                categories[flagged_mask] = predicted
 
         # Precompute z-deviations and raw feature arrays directly without per-row pandas indexing.
         n_num = len(self.numeric_order)

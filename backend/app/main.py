@@ -6,7 +6,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+import json
+
+from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -83,6 +85,12 @@ def index() -> FileResponse:
     return FileResponse(FRONTEND_DIR / "index.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    """Return empty 204 so browsers do not log a 404 favicon error."""
+    return Response(status_code=204)
+
+
 @app.get("/api/health")
 def health() -> dict[str, bool]:
     """Lightweight readiness probe used during startup and preflight checks."""
@@ -132,8 +140,16 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         await ws.send_json(engine.snapshot_payload())
         await ws.send_json(engine.status_payload())
         while True:
-            # Keep socket open and ignore client keepalive text/pings cleanly.
-            await ws.receive_text()
+            raw_text = await ws.receive_text()
+            try:
+                msg = json.loads(raw_text)
+            except Exception:
+                continue
+            if isinstance(msg, dict) and msg.get("type") == "control" and msg.get("action"):
+                try:
+                    await engine.apply_control(str(msg["action"]), msg.get("value"))
+                except ValueError as exc:
+                    await ws.send_json({"type": "error", "detail": str(exc)})
     except WebSocketDisconnect:
         pass
     except Exception:

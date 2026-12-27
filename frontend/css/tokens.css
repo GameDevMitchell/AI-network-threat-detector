@@ -1,0 +1,57 @@
+/* Self-hosted variable WOFF2 typefaces — zero external requests at runtime. */
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-latin-full-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-latin-opsz-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-latin-opsz-italic.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* paper and ink */
+  --paper:       #F3EEE3;   /* warm newsprint */
+  --paper-deep:  #EAE3D2;   /* panels, table stripes */
+  --ink:         #1A1814;
+  --ink-soft:    #4B463C;   /* secondary text */
+  --rule:        rgba(26, 24, 20, 0.22);
+  --rule-strong: #1A1814;
+
+  /* signal colours: use sparingly */
+  --signal:      #D8402A;   /* vermilion: threats, large fills */
+  --signal-text: #B8301B;   /* darker, for small text on paper (>= 4.5:1 contrast) */
+  --calm:        #1F3A5F;   /* ink blue: normal flows, secondary series */
+  --marker:      #F2D45C;   /* highlighter yellow, used at 55% opacity for annotations */
+  --marker-soft: rgba(242, 212, 92, 0.55);
+
+  /* type */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-text:    "Newsreader", Georgia, "Times New Roman", serif;
+  --font-data:    "JetBrains Mono", Consolas, "Courier New", monospace;
+
+  --radius: 0px;
+  --gutter: 28px;
+}

@@ -1,0 +1,434 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: var(--radius);
+}
+
+html {
+  font-size: 16px;
+  background-color: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  line-height: 1.5;
+  position: relative;
+}
+
+/* Subtle 4% newsprint grain overlay using inline SVG turbulence. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='1'/></svg>");
+}
+
+body.presentation-mode {
+  font-size: 1.15rem;
+}
+
+body.presentation-mode .editors-desk {
+  display: none;
+}
+
+.page-shell {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 10px 28px 18px;
+  position: relative;
+}
+
+/* STOP PRESS disconnect banner */
+.stop-press {
+  display: none;
+  width: 100%;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-data);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 8px 16px;
+  border-bottom: 2px solid var(--signal);
+}
+
+.stop-press.is-visible {
+  display: block;
+}
+
+/* Toast for Presentation mode */
+.mode-toast {
+  position: fixed;
+  top: 16px;
+  right: 24px;
+  z-index: 950;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-data);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  padding: 6px 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.mode-toast.is-visible {
+  opacity: 1;
+}
+
+/* Double rules (3 px thick + 1 px thin) */
+.double-rule-bottom {
+  border-bottom: 3px solid var(--rule-strong);
+  position: relative;
+  padding-bottom: 3px;
+}
+
+.double-rule-bottom::after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.double-rule-top {
+  border-top: 3px solid var(--rule-strong);
+  position: relative;
+  margin-top: 4px;
+  padding-top: 10px;
+}
+
+.double-rule-top::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6px;
+  border-top: 1px solid var(--rule-strong);
+}
+
+/* Section label preceded by a short thick rule */
+.section-label {
+  font-family: var(--font-data);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-label::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  background: var(--ink);
+  flex-shrink: 0;
+}
+
+/* Masthead */
+.masthead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 16px;
+  padding: 2px 0 6px;
+}
+
+.masthead-left {
+  font-family: var(--font-text);
+  font-style: italic;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.masthead-edition {
+  color: var(--ink);
+  font-style: normal;
+  font-family: var(--font-data);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.masthead-centre {
+  text-align: center;
+}
+
+.masthead-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(56px, 5.8vw, 82px);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 144, "SOFT" 30;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.masthead-tagline {
+  margin: 4px 0 0;
+  font-family: var(--font-text);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.masthead-right {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.conditions-label {
+  font-family: var(--font-data);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.conditions-word {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.45rem;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.conditions-word.is-stormy {
+  color: var(--signal);
+}
+
+.conditions-word.is-unsettled {
+  color: var(--signal-text);
+}
+
+.mode-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-data);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border: 1px solid var(--ink);
+}
+
+.mode-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--ink);
+  display: inline-block;
+}
+
+.mode-badge.is-live .mode-dot {
+  background: var(--signal);
+  animation: live-pulse 1s infinite ease-in-out;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+/* Editor's Desk small-print control strip */
+.editors-desk-bar {
+  margin-top: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-data);
+  font-size: 0.69rem;
+  color: var(--ink-soft);
+}
+
+.editors-desk.is-collapsed .desk-controls {
+  display: none;
+}
+
+.desk-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.desk-sep {
+  color: var(--rule);
+  user-select: none;
+}
+
+.text-btn,
+.text-link {
+  background: none;
+  border: none;
+  padding: 1px 3px;
+  margin: 0;
+  font: inherit;
+  color: var(--ink-soft);
+  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.text-btn:hover,
+.text-link:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.text-btn.is-active,
+.text-link.is-active {
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom: 2px solid var(--ink);
+}
+
+.text-btn:focus-visible,
+.text-link:focus-visible,
+.desk-select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.desk-select {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--font-data);
+  font-size: 0.72rem;
+  color: var(--ink);
+  padding: 1px 4px;
+  cursor: pointer;
+}
+
+.k-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.k-value {
+  display: inline-block;
+  min-width: 1.4em;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  padding: 0 3px;
+}
+
+.desk-error {
+  width: 100%;
+  font-family: var(--font-data);
+  font-size: 0.74rem;
+  color: var(--signal-text);
+  background: var(--paper-deep);
+  border-left: 3px solid var(--signal);
+  padding: 4px 10px;
+}
+
+/* Footer */
+.site-footer {
+  margin-top: 10px;
+  padding: 8px 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-data);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.footer-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Utility */
+.mono-num {
+  font-family: var(--font-data);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.marker-hl {
+  background: var(--marker-soft);
+  padding: 0 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-badge.is-live .mode-dot {
+    animation: none;
+  }
+}
+
+/* Print stylesheet baseline */
+@media print {
+  body::before,
+  .editors-desk,
+  .wire-ticker,
+  .dispatch-drawer,
+  .drawer-backdrop,
+  .stop-press,
+  .mode-toast,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  .page-shell {
+    background: #ffffff !important;
+    color: #000000 !important;
+    max-width: none;
+    padding: 0;
+  }
+}

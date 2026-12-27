@@ -14,37 +14,41 @@ QUIET_HEADLINES: tuple[str, ...] = (
 
 ANNOTATION_TEMPLATES: dict[str, tuple[str, ...]] = {
     "Reconnaissance": (
-        "Burst of {flow_count} flows to {ports} ports — reads like a scan.",
-        "{flow_count} probes from {src} sweeping {ports} ports.",
-        "Rapid port enumeration across {ports} targets in {secs} s.",
+        "Burst of {flow_count} {flow_word} to {ports} {port_word} — reads like a scan.",
+        "{flow_count} {probe_word} from {src} sweeping {ports} {port_word}.",
+        "Rapid port enumeration across {ports} {target_word} in {secs} s.",
     ),
     "DoS": (
-        "Sustained flood: {flow_count} flows aimed at {dst}.",
-        "Heavy pressure on {dst} ({flow_count} flows in {secs} s).",
+        "Sustained flood: {flow_count} {flow_word} aimed at {dst}.",
+        "Heavy pressure on {dst} ({flow_count} {flow_word} in {secs} s).",
         "Repeated high-rate connections from {src} against {dst}.",
     ),
     "Exploits": (
-        "{flow_count} suspect exploit attempts targeting {dst}.",
+        "{flow_count} suspect exploit {attempt_word} targeting {dst}.",
         "Payload anomaly flagged by {agree} of 6 models on {dst}.",
-        "Unusual session profile from {src}; {flow_count} flows held.",
+        "Unusual session profile from {src}; {flow_count} {flow_word} held.",
     ),
     "Fuzzers": (
-        "Malformed input burst: {flow_count} fuzzer-like flows.",
-        "Erratic packet cadence from {src} across {flow_count} flows.",
+        "Malformed input burst: {flow_count} fuzzer-like {flow_word}.",
+        "Erratic packet cadence from {src} across {flow_count} {flow_word}.",
         "Noisy probing against {dst}; {agree} of 6 detectors concur.",
     ),
     "Generic": (
-        "Automated attack pattern: {flow_count} flagged flows.",
+        "Automated attack pattern: {flow_count} flagged {flow_word}.",
         "High-confidence signature match ({agree}/6) from {src}.",
-        "Sharp anomaly spike on {dst} ({flow_count} flows).",
+        "Sharp anomaly spike on {dst} ({flow_count} {flow_word}).",
     ),
 }
 
 DEFAULT_ANNOTATIONS: tuple[str, ...] = (
-    "{flow_count} abnormal flows from {src}; {agree} of 6 models agree.",
-    "Marked deviation from baseline on {dst} ({flow_count} flows).",
+    "{flow_count} abnormal {flow_word} from {src}; {agree} of 6 models agree.",
+    "Marked deviation from baseline on {dst} ({flow_count} {flow_word}).",
     "Unusual traffic from {src} held for review ({agree}/6 votes).",
 )
+
+
+def _plural(n: int, singular: str, plural: str | None = None) -> str:
+    return singular if n == 1 else (plural or f"{singular}s")
 
 
 def annotation(incident: dict[str, Any]) -> str:
@@ -53,10 +57,17 @@ def annotation(incident: dict[str, Any]) -> str:
     templates = ANNOTATION_TEMPLATES.get(cat, DEFAULT_ANNOTATIONS)
     inc_id = int(incident.get("id", 1))
     tmpl = templates[inc_id % len(templates)]
+    flow_count = int(incident.get("flow_count", 0))
+    ports = int(incident.get("distinct_dst_ports", 1))
     secs = max(1, int(round(float(incident.get("end", 0)) - float(incident.get("start", 0)))))
     return tmpl.format(
-        flow_count=int(incident.get("flow_count", 0)),
-        ports=int(incident.get("distinct_dst_ports", 1)),
+        flow_count=flow_count,
+        flow_word=_plural(flow_count, "flow"),
+        probe_word=_plural(flow_count, "probe"),
+        attempt_word=_plural(flow_count, "attempt"),
+        ports=ports,
+        port_word=_plural(ports, "port"),
+        target_word=_plural(ports, "target"),
         src=incident.get("src", "unknown"),
         dst=incident.get("dst_primary", "unknown"),
         agree=int(incident.get("peak_vote_count", 0)),
@@ -76,7 +87,7 @@ def headline(
         idx = int(now_t // 15) % len(QUIET_HEADLINES)
         return {
             "headline": QUIET_HEADLINES[idx],
-            "deck": f"{flows_last_60s:,} flows observed, none flagged.",
+            "deck": f"{flows_last_60s:,} {_plural(flows_last_60s, 'flow')} observed, none flagged.",
         }
 
     severity_rank = {"frontpage": 3, "warning": 2, "notice": 1}
@@ -100,11 +111,13 @@ def headline(
     if cat == "Reconnaissance" or ports >= 20:
         return {
             "headline": f"Scan under way from {src}",
-            "deck": f"{count:,} probes across {ports} ports in {secs} seconds.",
+            "deck": (
+                f"{count:,} {_plural(count, 'probe')} across {ports} "
+                f"{_plural(ports, 'port')} in {secs} {_plural(secs, 'second')}."
+            ),
         }
 
     if cat == "DoS" or (count >= 30 and ports <= 3):
-        # Group recent DoS/flood incidents targeting the same destination in the last 60s.
         same_dst = [
             inc
             for inc in recent_incidents
@@ -124,13 +137,15 @@ def headline(
                 )
             ),
         )
-        src_label = "1 source" if sources == 1 else f"{sources} sources"
         return {
             "headline": f"Flood building against {dst}",
-            "deck": f"{total_flows:,} flows from {src_label} in {span} seconds.",
+            "deck": (
+                f"{total_flows:,} {_plural(total_flows, 'flow')} from {sources} "
+                f"{_plural(sources, 'source')} in {span} {_plural(span, 'second')}."
+            ),
         }
 
     return {
         "headline": f"Unusual traffic from {src}",
-        "deck": f"{count:,} flows flagged, {agree} of 6 models agree.",
+        "deck": f"{count:,} {_plural(count, 'flow')} flagged, {agree} of 6 models agree.",
     }

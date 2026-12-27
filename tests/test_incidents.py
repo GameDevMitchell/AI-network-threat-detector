@@ -58,8 +58,8 @@ def test_batch_scoring_under_100ms_and_api_contract() -> None:
     """50-flow batch scoring stays well under 100 ms and REST/WS endpoints respond cleanly."""
     scorer = ModelScorer()
     lib = ScenarioLibrary()
-    batch = lib.get_playlist("scanner").iloc[120:170].copy()
-    # Warm up once
+    batch = lib.get_playlist("scanner").iloc[160:210].copy()
+    # Warm up once (including rf_category path on flagged rows)
     scorer.score_batch(batch, k=3)
     t0 = time.perf_counter()
     verdicts = scorer.score_batch(batch, k=3)
