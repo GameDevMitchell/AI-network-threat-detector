@@ -1,0 +1,439 @@
+/* Model Review (#/review) and Methods (#/methods) broadsheet article styles */
+
+.article-page {
+  margin-top: 14px;
+  padding-bottom: 24px;
+}
+
+.article-header {
+  padding: 8px 0 18px;
+  border-bottom: 3px solid var(--rule-strong);
+  position: relative;
+}
+
+.article-header::after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.article-headline {
+  margin: 6px 0 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(36px, 3.6vw, 52px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.article-standfirst {
+  margin: 0 0 10px;
+  font-family: var(--font-text);
+  font-style: italic;
+  font-size: 1.22rem;
+  line-height: 1.38;
+  color: var(--ink-soft);
+  max-width: 74ch;
+}
+
+.article-verdict {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 1.02rem;
+  line-height: 1.5;
+  max-width: 76ch;
+}
+
+.review-section {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.review-section-double {
+  padding: 24px 0;
+  border-bottom: 3px solid var(--rule-strong);
+  position: relative;
+}
+
+.review-section-double::after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.section-caption {
+  margin: 8px 0 0;
+  font-family: var(--font-text);
+  font-style: italic;
+  font-size: 0.94rem;
+  color: var(--ink-soft);
+}
+
+/* Scoreboard Table */
+.scoreboard-wrap {
+  overflow-x: auto;
+}
+
+.scoreboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.scoreboard-table th {
+  font-family: var(--font-data);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  text-align: left;
+  padding: 8px 10px 8px 0;
+  border-bottom: 2px solid var(--ink);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.scoreboard-table th.num,
+.scoreboard-table td.num {
+  text-align: right;
+  padding-right: 10px;
+}
+
+.scoreboard-table th:hover {
+  color: var(--ink);
+}
+
+.scoreboard-table td {
+  padding: 9px 10px 9px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+}
+
+.scoreboard-table td.num {
+  font-family: var(--font-data);
+  font-size: 0.84rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.best-cell {
+  font-weight: 700;
+  color: var(--ink);
+  border-bottom: 3px solid var(--marker);
+  display: inline-block;
+  padding-bottom: 1px;
+}
+
+/* Ranking horizontal bars */
+.f1-rank-list {
+  display: grid;
+  gap: 10px;
+  max-width: 840px;
+}
+
+.f1-rank-row {
+  display: grid;
+  grid-template-columns: 230px 1fr 72px;
+  align-items: center;
+  gap: 14px;
+}
+
+.f1-rank-label {
+  font-family: var(--font-text);
+  font-size: 0.98rem;
+}
+
+.f1-rank-track {
+  height: 18px;
+  border-left: 1px solid var(--ink);
+  background: rgba(26, 24, 20, 0.04);
+}
+
+.f1-rank-fill {
+  height: 100%;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--ink) 0,
+    var(--ink) 1.5px,
+    transparent 1.5px,
+    transparent 5px
+  );
+  border-right: 2px solid var(--ink);
+}
+
+.f1-rank-fill.is-top {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--signal) 0,
+    var(--signal) 1.8px,
+    transparent 1.8px,
+    transparent 5px
+  );
+  border-right: 2px solid var(--signal);
+}
+
+.f1-rank-val {
+  font-family: var(--font-data);
+  font-size: 0.86rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Curves 2-up grid */
+.curves-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.curve-panel {
+  border-right: 1px solid var(--rule);
+  padding-right: 20px;
+}
+
+.curve-panel:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.curve-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.curve-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Confusion Matrices 3x2 grid */
+.cm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 24px;
+}
+
+.cm-card {
+  border-top: 1px solid var(--ink);
+  padding-top: 8px;
+}
+
+.cm-card-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.cm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-data);
+  font-size: 0.78rem;
+}
+
+.cm-table th {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-weight: 600;
+  padding: 4px;
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
+}
+
+.cm-table td {
+  border: 1px solid var(--rule);
+  padding: 8px 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-cell-inner {
+  display: inline-block;
+  background: rgba(243, 238, 227, 0.88);
+  padding: 2px 7px;
+}
+
+.cm-cell-label {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+
+/* Per-category heatmap */
+.heatmap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-data);
+  font-size: 0.8rem;
+}
+
+.heatmap-table th {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 8px 6px;
+  border-bottom: 2px solid var(--ink);
+  text-align: center;
+}
+
+.heatmap-table th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+
+.heatmap-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--rule);
+  border-right: 1px solid rgba(26, 24, 20, 0.12);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.heatmap-table td.cat-name {
+  text-align: left;
+  padding-left: 0;
+  font-family: var(--font-text);
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink);
+  border-right: 1px solid var(--ink);
+}
+
+/* Ensemble & Honest Note */
+.ensemble-wrap {
+  max-width: 680px;
+}
+
+.honest-box {
+  background: var(--paper-deep);
+  border-left: 3px solid var(--ink);
+  padding: 16px 20px;
+  max-width: 74ch;
+}
+
+.honest-box p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+/* Methods (#/methods) */
+.methods-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 70ch) minmax(200px, 1fr);
+  gap: 24px 40px;
+  margin-top: 20px;
+}
+
+.methods-prose {
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.methods-prose h3 {
+  margin: 24px 0 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.45rem;
+}
+
+.methods-prose p {
+  margin: 0 0 12px;
+}
+
+.methods-margin-note {
+  font-family: var(--font-text);
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  border-left: 2px solid var(--rule);
+  padding-left: 12px;
+  align-self: start;
+  margin-top: 26px;
+}
+
+.methods-wide {
+  grid-column: 1 / -1;
+}
+
+.methods-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin: 10px 0 16px;
+}
+
+.methods-table th {
+  font-family: var(--font-data);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  text-align: left;
+  padding: 6px 10px 6px 0;
+  border-bottom: 2px solid var(--ink);
+}
+
+.methods-table td {
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.methods-table td.mono {
+  font-family: var(--font-data);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.methods-list {
+  margin: 8px 0 14px;
+  padding-left: 20px;
+}
+
+.methods-list li {
+  margin-bottom: 7px;
+}
+
+.arch-svg {
+  width: 100%;
+  max-width: 1120px;
+  height: auto;
+  display: block;
+  margin: 12px 0;
+}
+
+@media (max-width: 1024px) {
+  .curves-grid,
+  .cm-grid,
+  .methods-layout {
+    grid-template-columns: 1fr;
+  }
+  .curve-panel {
+    border-right: none;
+    padding-right: 0;
+  }
+}
