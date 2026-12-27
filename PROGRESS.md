@@ -17,3 +17,8 @@
 - Fit and saved `ml/artefacts/preprocessor.joblib` (`5.2 KB`) strictly on the 85% training split (`149,039` rows).
 - Added `pytest.ini` and `tests/test_features.py`.
 - **VERIFY 2:** Matrix shapes `X_train=(149039, 41)`, `X_val=(26302, 41)`, `X_test=(82332, 41)` (`41` dimensions); leakage audit passed (`0` leaks across all `19` excluded columns); `pytest -v tests/test_features.py` passed (`2 passed`).
+
+## Phase 3 — Train and compare the six models (2026-12-27)
+- Implemented `ml/models.py` (`MLPNet`, `AutoencoderNet`), `ml/evaluate.py` (5% validation-FPR calibration, test metrics, ≤200-pt ROC/PR downsampling, per-category recall, k-of-6 ensemble, schema validation), `ml/train.py`, and `tests/test_results.py`.
+- Trained all six detectors (`lr`, `rf`, `hgb`, `mlp`, `iforest`, `ae`), `rf_category` (10 classes, `77.12%` accuracy), and saved `normal_baseline.joblib` + `results.json`.
+- **VERIFY 3:** `python -m ml.train` completed cleanly; best F1 on test set is `MLP Neural Network` (`F1=0.9293`, `Acc=0.9181`, `AUC=0.9868`), followed by `Histogram Gradient Boosting` (`F1=0.9181`), `Random Forest` (`F1=0.9178`), `Logistic Regression` (`F1=0.8971`), `Autoencoder` (`F1=0.8476`), and `Isolation Forest` (`F1=0.7370`). Re-running `python -m ml.train` produced 100% identical thresholds, metrics, confusion matrices, curves, per-category recall, and ensemble numbers; `pytest -v` passed (`3 passed`).
