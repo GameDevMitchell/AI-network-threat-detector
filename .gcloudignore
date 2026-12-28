@@ -30,3 +30,5 @@ run.py
 backend/app/scoring.py
 backend/app/scenarios.py
 backend/app/live/
+*.pptx
+
