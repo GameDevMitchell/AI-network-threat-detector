@@ -254,7 +254,9 @@ export function mount(container) {
       lBody.appendChild(tr);
     }
     lcfsTable.append(lHead, lBody);
-    lcfsBlock.appendChild(lcfsTable);
+    const lWrap = el("div", "scoreboard-wrap");
+    lWrap.appendChild(lcfsTable);
+    lcfsBlock.appendChild(lWrap);
 
     lcfsBlock.appendChild(el("h3", "", "Deliberately excluded columns"));
     const exTable = el("table", "methods-table");
@@ -269,7 +271,9 @@ export function mount(container) {
       eBody.appendChild(tr);
     }
     exTable.append(eHead, eBody);
-    lcfsBlock.appendChild(exTable);
+    const eWrap = el("div", "scoreboard-wrap");
+    eWrap.appendChild(exTable);
+    lcfsBlock.appendChild(eWrap);
     layout.appendChild(lcfsBlock);
 
     // Six models & Technology
@@ -299,7 +303,9 @@ export function mount(container) {
     d3Row.append(el("td", "mono", "d3 (vendored offline)"), el("td", "mono", "7.9.0"));
     dBody.appendChild(d3Row);
     depTable.append(dHead, dBody);
-    prose2.appendChild(depTable);
+    const dWrap = el("div", "scoreboard-wrap");
+    dWrap.appendChild(depTable);
+    prose2.appendChild(dWrap);
 
     prose2.appendChild(el("h3", "", "Honest limitations"));
     const limList = el("ul", "methods-list");

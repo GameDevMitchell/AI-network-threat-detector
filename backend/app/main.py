@@ -13,10 +13,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from backend.app.live.capture import list_interfaces
+from backend.app.cloud_demo import CloudDemoLibrary, CloudDemoScorer, is_cloud_demo_mode
 from backend.app.replay import ReplayEngine
-from backend.app.scenarios import ScenarioLibrary
-from backend.app.scoring import ModelScorer
 from backend.app.state import WireState
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -69,11 +67,20 @@ def _read_requirements_versions() -> list[dict[str, str]]:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load ML artefacts and start the replay loop on boot; clean up on shutdown."""
-    scorer = ModelScorer()
-    library = ScenarioLibrary()
+    """Load ML artefacts (or Cloud Demo bundle) and start the replay loop on boot."""
+    cloud_demo = is_cloud_demo_mode()
+    if cloud_demo:
+        scorer = CloudDemoScorer()
+        library = CloudDemoLibrary()
+    else:
+        from backend.app.scenarios import ScenarioLibrary
+        from backend.app.scoring import ModelScorer
+
+        scorer = ModelScorer()
+        library = ScenarioLibrary()
+
     state = WireState(k=3)
-    engine = ReplayEngine(scorer=scorer, library=library, state=state)
+    engine = ReplayEngine(scorer=scorer, library=library, state=state, cloud_demo=cloud_demo)
     app.state.scorer = scorer
     app.state.library = library
     app.state.wire_state = state
@@ -123,22 +130,24 @@ def get_state() -> dict[str, Any]:
 @app.get("/api/results")
 def get_results() -> dict[str, Any]:
     """Return the verified evaluation benchmark JSON from ml/artefacts/results.json."""
-    scorer: ModelScorer = app.state.scorer
-    return scorer.results
+    return app.state.scorer.results
 
 
 @app.get("/api/scenarios")
 def get_scenarios() -> list[dict[str, Any]]:
     """List available Archive replay scenarios."""
-    library: ScenarioLibrary = app.state.library
-    return library.list_scenarios()
+    return app.state.library.list_scenarios()
 
 
 @app.get("/api/interfaces")
 def get_interfaces() -> dict[str, Any]:
     """List usable network interfaces and the currently selected Live interface."""
     engine: ReplayEngine = app.state.engine
-    return {"interfaces": list_interfaces(), "current": engine.live_iface}
+    if engine.cloud_demo:
+        return {"interfaces": [], "current": "", "cloud_demo": True}
+    from backend.app.live.capture import list_interfaces
+
+    return {"interfaces": list_interfaces(), "current": engine.live_iface, "cloud_demo": False}
 
 
 @app.post("/api/live/interface")

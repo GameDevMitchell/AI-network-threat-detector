@@ -12,11 +12,10 @@ from collections import Counter, deque
 from typing import Any
 
 from backend.app.headlines import annotation, headline
-from backend.app.scoring import MODEL_ORDER
 
-
+MODEL_ORDER: tuple[str, ...] = ("lr", "rf", "hgb", "mlp", "iforest", "ae")
 BASELINE_MODEL_IDS: tuple[str, ...] = ("local_if", "local_ae")
-ALL_MODEL_IDS: tuple[str, ...] = tuple(MODEL_ORDER) + BASELINE_MODEL_IDS
+ALL_MODEL_IDS: tuple[str, ...] = MODEL_ORDER + BASELINE_MODEL_IDS
 
 
 class WireState:

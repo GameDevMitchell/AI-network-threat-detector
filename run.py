@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import threading
 import time
@@ -14,8 +15,8 @@ import uvicorn
 
 REPO_ROOT = Path(__file__).resolve().parent
 ARTEFACTS_DIR = REPO_ROOT / "ml" / "artefacts"
-HOST = "127.0.0.1"
-PORT = 8000
+HOST = os.environ.get("HOST") or ("0.0.0.0" if os.environ.get("K_SERVICE") else "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8000"))
 URL = f"http://{HOST}:{PORT}"
 
 REQUIRED_ARTEFACTS: tuple[str, ...] = (

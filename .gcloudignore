@@ -1,0 +1,32 @@
+.git/
+.github/
+.venv/
+.pytest_cache/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.log
+.DS_Store
+
+# Raw CSV datasets and heavy local ML weights (replaced online by cloud_demo_playlists.json.gz)
+data/
+ml/artefacts/*.joblib
+ml/artefacts/*.pt
+
+# Tests and scripts are not needed inside the serving image
+tests/
+scripts/
+ml/train.py
+ml/evaluate.py
+ml/download_data.py
+ml/export_cloud_demo.py
+ml/features.py
+ml/models.py
+PLAN.md
+PROGRESS.md
+README.md
+run.py
+backend/app/scoring.py
+backend/app/scenarios.py
+backend/app/live/

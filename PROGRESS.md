@@ -70,3 +70,11 @@ Browser screenshots captured at `1440×900` across the §5.2 references:
   - **Print stylesheet:** Playwright A4 landscape PDF check produced `1` single crisp monochrome vector page (`360,500` bytes, `pdf_pages=1`, verified visually via `print_preview_v4.png`).
   - **Fresh-venv README test:** Deleted `.venv`, recreated it following `README.md` (`requirements.txt` + `torch==2.16.0` CPU wheel), ran `scripts/fetch_assets.py` (all 5 assets `ok`), `scripts/preflight.py` (`PASS` on Python 3.12.16, 10 artefacts, 4 fonts, D3, port 8000, `84.5 ms` scoring latency; `WARN` on Live non-root `CAP_NET_RAW`), `pytest -v` (`14 passed in 36.54s`), and `run.py --no-browser` (`/` HTTP 200 and `/api/results` valid). Tagged milestone `v2-final`.
 
+## Cloud Run Starter Tier Demo Deployment (2026-12-28)
+- Added `ml/export_cloud_demo.py` to export `7,600` pre-scored scenario flows across all four Archive playlists (`quiet`, `scanner`, `flood`, `everything`) using the trained 6-detector `ModelScorer` into `ml/artefacts/cloud_demo_playlists.json.gz` (`0.70 MiB`).
+- Added zero-ML-dependency `backend/app/cloud_demo.py` (`CloudDemoLibrary`, `CloudDemoScorer`) and updated `backend/app/{main,replay,state}.py` plus `cloud_server.py`, `Procfile`, `requirements-cloud.txt`, `.gcloudignore`, and `run.py` so Cloud Run Starter Tier serves live-updating Archive replay (with runtime `k`-of-6 recalculation) and Model Review/Methods cleanly within the 512 MiB RAM / 250 MiB upload limits while keeping local Live wire and ML training untouched.
+- Added mobile responsive layout refinements (`max-width: 720px`) in `frontend/css/{base,frontpage,review}.css` and scrollable table wrappers in `frontend/js/views/{review,methods}.js`.
+- **VERIFY:**
+  - `pytest -v` passed (`16 passed in 37.79s`), including `tests/test_cloud_demo.py` verifying byte-accurate parity with `ModelScorer` and graceful `Live wire` fallback on cloud demo mode.
+  - Deployed to Google Cloud Run (`promising-bulwark-s4flp`, region `europe-west2`, service `wiredesk`, revision `wiredesk-00001-4jv`) at `https://wiredesk-1076854520245.europe-west2.run.app`. Verified `Ready=True`, `/api/health`, `/api/scenarios`, and live `390×844` headless Chromium inspection across `#/front`, `#/review`, and `#/methods` (`scrollWidth == 390`, `0` HTTP/JS console errors).
+

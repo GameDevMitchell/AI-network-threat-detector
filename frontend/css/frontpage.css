@@ -754,6 +754,52 @@
   }
 }
 
+@media screen and (max-width: 720px) {
+  .lead-headline {
+    font-size: clamp(26px, 7.5vw, 36px);
+    min-height: 0;
+  }
+
+  .numeral-row {
+    padding-top: 10px;
+  }
+
+  .numeral-cell {
+    padding-right: 8px;
+  }
+
+  .numeral-cell + .numeral-cell {
+    padding-left: 10px;
+  }
+
+  .big-numeral {
+    font-size: clamp(24px, 7vw, 34px);
+  }
+
+  .chart-header {
+    flex-wrap: wrap;
+  }
+
+  .col-model-desk {
+    overflow-x: auto;
+  }
+
+  .sparkline-svg {
+    width: 82px;
+  }
+
+  .model-desk-table td,
+  .model-desk-table th {
+    padding: 5px 6px 5px 0;
+    font-size: 0.85rem;
+  }
+
+  .dispatch-drawer {
+    width: 100vw;
+    padding: 16px 16px 28px;
+  }
+}
+
 @media print {
   .front-grid {
     grid-template-columns: repeat(12, minmax(0, 1fr)) !important;

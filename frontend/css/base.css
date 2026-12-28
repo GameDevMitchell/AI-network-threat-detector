@@ -442,6 +442,44 @@ body.presentation-mode .editors-desk {
   }
 }
 
+@media screen and (max-width: 720px) {
+  .page-shell {
+    padding: 8px 14px 16px;
+  }
+
+  .masthead {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: 8px;
+    padding: 6px 0 8px;
+  }
+
+  .masthead-title {
+    font-size: clamp(36px, 11vw, 52px);
+  }
+
+  .masthead-right {
+    align-items: center;
+    text-align: center;
+  }
+
+  .editors-desk-bar {
+    font-size: 0.72rem;
+  }
+
+  .text-btn,
+  .text-link {
+    padding: 3px 5px;
+  }
+
+  .site-footer {
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+  }
+}
+
 /* Print stylesheet — one-page black-and-white broadsheet edition */
 @page {
   size: A4 landscape;

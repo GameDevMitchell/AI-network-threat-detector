@@ -491,7 +491,9 @@ function renderHeatmap(container, models) {
   }
 
   table.append(thead, tbody);
-  sec.appendChild(table);
+  const heatWrap = el("div", "scoreboard-wrap");
+  heatWrap.appendChild(table);
+  sec.appendChild(heatWrap);
 
   catAverages.sort((a, b) => a.mean - b.mean);
   const hardest = catAverages[0];
